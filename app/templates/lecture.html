@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}{{ lecture.title }} — LecNote{% endblock %}
+{% block body %}
+<div class="shell" id="shell">
+
+{% if lecture.status == 'done' %}
+  <!-- ===== RESULT LAYOUT (no sidebar, 3-col) ===== -->
+  <div class="main" style="height:100vh;">
+    <div class="res-head">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <a href="/dashboard" class="icon-btn"><svg data-lucide="arrow-left"></svg></a>
+          <div style="min-width:0;">
+            <div class="t-lg" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ lecture.title }}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex:0 0 auto;">
+          <div class="tabs">
+            <button class="tab active" id="tab-note" onclick="showTab('note')">
+              <svg data-lucide="notebook-pen"></svg> 노트
+            </button>
+            <button class="tab" id="tab-quiz" onclick="showTab('quiz')">
+              <svg data-lucide="list-checks"></svg> 연습문제
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="warn-bar">
+        <svg data-lucide="triangle-alert"></svg>
+        AI 매칭이므로 슬라이드·구간이 정확하지 않을 수 있어요. 원문 내용과 함께 확인하세요.
+      </div>
+    </div>
+
+    <div class="res-body">
+      <!-- TOC -->
+      <nav class="res-toc" id="toc-panel">
+        <div class="cap" style="margin:2px 0 10px;padding-left:4px;">섹션 목차</div>
+        <div id="toc-list">
+          <div class="cap" style="color:var(--faint);padding:10px 12px;">불러오는 중…</div>
+        </div>
+      </nav>
+
+      <!-- main: notes -->
+      <div class="res-main" id="notes-panel">
+        <div id="notes-content">
+          <div class="cap" style="color:var(--faint);">불러오는 중…</div>
+        </div>
+      </div>
+
+      <!-- main: quiz (hidden initially) -->
+      <div class="res-main" id="quiz-panel" style="display:none;">
+        <div class="quiz-wrap" id="quiz-content">
+          <div class="cap" style="color:var(--faint);">불러오는 중…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+{% elif lecture.status == 'failed' %}
+  <!-- ===== ERROR LAYOUT ===== -->
+  {% include "_sidebar.html" %}
+  <div class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/dashboard" class="icon-btn"><svg data-lucide="arrow-left"></svg></a>
+        <div class="t-md" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:400px;">{{ lecture.title }}</div>
+      </div>
+      <span class="badge badge-error"><span class="dot"></span> 실패</span>
+    </div>
+    <div class="content">
+      <div class="err-wrap">
+        <div class="err-ic"><svg data-lucide="alert-triangle"></svg></div>
+        <div class="d-sm">처리 중 문제가 생겼어요</div>
+        <p class="b-md muted" style="max-width:400px;margin:10px auto 0;">
+          파일이 손상되었거나 지원하지 않는 형식일 수 있어요. 다른 파일로 다시 업로드해 보세요.
+        </p>
+        {% if lecture.error_msg %}
+        <div class="err-detail"><span style="color:var(--error);">●</span> {{ lecture.error_msg }}</div>
+        {% endif %}
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:8px;">
+          <a href="/upload" class="btn btn-primary btn-lg">
+            <svg data-lucide="upload"></svg> 다른 파일로 업로드
+          </a>
+          <a href="/dashboard" class="btn btn-secondary btn-lg">
+            <svg data-lucide="arrow-left"></svg> 목록으로
+          </a>
+        </div>
+        <div style="margin-top:20px;text-align:left;background:var(--soft);border:1px solid var(--hair);border-radius:var(--r-md);padding:14px 16px;">
+          <div class="cap" style="margin-bottom:8px;color:var(--ink);">확인해 보세요</div>
+          <div class="tip" style="padding:6px 0;"><svg data-lucide="check"></svg><span class="b-sm">파일이 MP3 또는 WAV 형식인지</span></div>
+          <div class="tip" style="padding:6px 0;border-top:1px solid var(--hair-soft);"><svg data-lucide="check"></svg><span class="b-sm">PDF 슬라이드에 텍스트가 포함되어 있는지</span></div>
+          <div class="tip" style="padding:6px 0;border-top:1px solid var(--hair-soft);"><svg data-lucide="check"></svg><span class="b-sm">파일이 정상적으로 재생·열람되는지</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+{% else %}
+  <!-- ===== PROCESSING / PENDING LAYOUT ===== -->
+  {% include "_sidebar.html" %}
+  <div class="main">
+    <div class="topbar">
+      <div class="t-md" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:480px;">{{ lecture.title }}</div>
+      <span class="badge badge-processing"><span class="dot dot-pulse"></span> 처리 중</span>
+    </div>
+    <div class="content">
+      <div class="proc-wrap">
+        <div class="card" style="padding:30px 32px;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;">
+            <div>
+              <div class="t-lg">노트를 만들고 있어요</div>
+              <p class="b-sm muted" style="margin:5px 0 0;">완료되면 자동으로 결과 화면으로 넘어갑니다.<br>창을 닫아도 처리는 계속돼요.</p>
+            </div>
+          </div>
+          <div class="progress" style="margin:20px 0 4px;"><i id="progress-bar" style="width:10%;"></i></div>
+
+          <div class="stepper">
+            <div class="pstep" id="step-stt">
+              <div class="line"></div>
+              <span class="ring"><svg data-lucide="captions"></svg></span>
+              <div class="meta">
+                <div class="nm">STT 변환</div>
+                <div class="sub">음성을 텍스트로 변환하는 중 — 가장 오래 걸려요 (보통 3~10분)</div>
+              </div>
+            </div>
+            <div class="pstep pending" id="step-match">
+              <div class="line"></div>
+              <span class="ring"><svg data-lucide="git-compare"></svg></span>
+              <div class="meta">
+                <div class="nm">슬라이드 매칭</div>
+                <div class="sub">발화 구간을 슬라이드 순서에 정렬합니다</div>
+              </div>
+            </div>
+            <div class="pstep pending" id="step-gen">
+              <span class="ring"><svg data-lucide="sparkles"></svg></span>
+              <div class="meta">
+                <div class="nm">요약·문제 생성</div>
+                <div class="sub">매칭 완료 후 섹션 노트와 연습문제를 작성합니다</div>
+              </div>
+            </div>
+          </div>
+
+          <hr class="divider" style="margin:6px 0 16px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span class="cap"><svg data-lucide="refresh-cw" style="width:13px;height:13px;vertical-align:-2px;"></svg> 상태는 자동으로 갱신됩니다</span>
+            <a href="/dashboard" class="btn btn-ghost btn-sm">목록으로</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+</div><!-- shell -->
+{% endblock %}
+
+{% block script %}
+<script>
+lucide.createIcons();
+var LECTURE_ID = {{ lecture.id }};
+window.ACTIVE_LEC_ID = LECTURE_ID;
+
+{% if lecture.status == 'done' %}
+/* ===== RESULT MODE ===== */
+var currentTab = 'note';
+var memoTimers = {};
+
+function openLightbox(src) {
+  var lb = document.createElement('div');
+  lb.className = 'lightbox';
+  lb.innerHTML = '<img src="'+src+'" alt="slide">';
+  lb.onclick = function(){ document.body.removeChild(lb); };
+  document.addEventListener('keydown', function esc(e){
+    if(e.key==='Escape'){ document.body.removeChild(lb); document.removeEventListener('keydown',esc); }
+  });
+  document.body.appendChild(lb);
+}
+
+function saveMemo(noteId, lecId, text) {
+  clearTimeout(memoTimers[noteId]);
+  var st = document.getElementById('memo-status-'+noteId);
+  if(st) st.textContent = '저장 중…';
+  memoTimers[noteId] = setTimeout(function(){
+    fetch('/api/lectures/'+lecId+'/notes/'+noteId+'/memo', {
+      method:'PATCH',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({memo:text})
+    }).then(function(r){
+      if(!st) return;
+      st.textContent = r.ok ? '저장됨 ✓' : '저장 실패';
+      if(r.ok) setTimeout(function(){ st.textContent=''; }, 2000);
+    }).catch(function(){ if(st) st.textContent='저장 실패'; });
+  }, 1000);
+}
+
+function showTab(t) {
+  currentTab = t;
+  document.getElementById('tab-note').className = 'tab' + (t==='note'?' active':'');
+  document.getElementById('tab-quiz').className = 'tab' + (t==='quiz'?' active':'');
+  document.getElementById('notes-panel').style.display = t==='note' ? '' : 'none';
+  document.getElementById('quiz-panel').style.display  = t==='quiz' ? '' : 'none';
+  // hide/show toc
+  document.getElementById('toc-panel').style.display = t==='note' ? '' : 'none';
+}
+
+// check ?tab=quiz
+if(location.search.includes('tab=quiz')) showTab('quiz');
+
+fetch('/api/lectures/'+LECTURE_ID).then(function(r){
+  if(r.status===401){location.href='/';return null;}
+  return r.json();
+}).then(function(d){
+  if(!d) return;
+  renderNotes(d.notes||[]);
+  renderQuiz(d.questions||[]);
+});
+
+function renderNotes(notes) {
+  var toc = document.getElementById('toc-list');
+  var main = document.getElementById('notes-content');
+  if(!notes.length){
+    toc.innerHTML='<div class="cap" style="color:var(--faint);padding:10px 12px;">노트 없음</div>';
+    main.innerHTML='<div class="cap" style="color:var(--faint);">생성된 노트가 없습니다.</div>';
+    return;
+  }
+  toc.innerHTML = notes.map(function(n,i){
+    return '<a class="toc-item'+(i===0?' active':'')+'" onclick="scrollToSection('+i+')" id="toc-'+i+'">'
+      +'<div class="tt">'+(i+1)+' · '+escHtml(n.section_title||('섹션 '+(i+1)))+'</div>'
+      +'</a>';
+  }).join('');
+
+  main.innerHTML = notes.map(function(n,i){
+    var bullets = n.summary ? n.summary.split('\n').filter(function(l){return l.trim();}).map(function(l){
+      return '<li>'+escHtml(l.replace(/^[-•·]\s*/,''))+'</li>';
+    }).join('') : '<li>'+escHtml(n.summary||'')+'</li>';
+    var slideSection = '';
+    if(n.slide_image_url){
+      slideSection = '<div class="sec-tag" style="margin-bottom:8px;"><svg data-lucide="file-text" style="width:13px;height:13px;"></svg> 슬라이드</div>'
+        +'<div class="slide-memo-row">'
+        +'<div class="slide-col">'
+        +'<img src="'+n.slide_image_url+'" alt="slide" class="slide-thumb" style="max-width:420px;width:100%;border-radius:var(--r-md);border:1px solid var(--hair);display:block;cursor:zoom-in;" data-src="'+n.slide_image_url+'">'
+        +'</div>'
+        +'<div class="memo-col">'
+        +'<div class="cap" style="margin-bottom:4px;">메모</div>'
+        +'<textarea class="memo-textarea" data-note-id="'+n.id+'" placeholder="이 슬라이드에 대한 메모를 자유롭게 작성하세요…">'+escHtml(n.memo||'')+'</textarea>'
+        +'<div class="memo-status" id="memo-status-'+n.id+'"></div>'
+        +'</div>'
+        +'</div>';
+    } else if(n.slide_text && n.slide_text.trim()){
+      slideSection = '<div class="sec-tag" style="margin-bottom:8px;"><svg data-lucide="file-text" style="width:13px;height:13px;"></svg> 슬라이드 원문</div>'
+        +'<div class="slide-text-box">'+escHtml(n.slide_text)+'</div>'
+        +'<div style="margin-top:18px;"></div>';
+    }
+    return '<div class="note-sec" id="sec-'+i+'">'
+      +'<div class="d-sm" style="font-size:20px;margin-bottom:14px;">'+(i+1)+' · '+escHtml(n.section_title||('섹션 '+(i+1)))+'</div>'
+      +slideSection
+      +'<div class="sec-tag"><svg data-lucide="text" style="width:13px;height:13px;"></svg> 강의 요약</div>'
+      +'<ul class="sum-list">'+bullets+'</ul>'
+      +(n.transcript?'<details style="margin-top:14px;"><summary class="cap" style="cursor:pointer;color:var(--muted);list-style:none;display:flex;align-items:center;gap:6px;"><svg data-lucide="quote" style="width:13px;height:13px;"></svg> 원문 보기</summary><div class="transcript-box">'+escHtml(n.transcript)+'</div></details>':'')
+      +(i<notes.length-1?'<hr class="divider" style="margin:28px 0;">':'')
+      +'</div>';
+  }).join('');
+  lucide.createIcons();
+  document.querySelectorAll('.slide-thumb').forEach(function(img){
+    img.onclick = function(){ openLightbox(this.dataset.src); };
+  });
+  document.querySelectorAll('.memo-textarea').forEach(function(ta){
+    ta.addEventListener('input', function(){
+      saveMemo(this.dataset.noteId, LECTURE_ID, this.value);
+    });
+  });
+}
+
+function scrollToSection(i) {
+  document.querySelectorAll('.toc-item').forEach(function(el,j){el.classList.toggle('active',i===j);});
+  var sec = document.getElementById('sec-'+i);
+  if(sec) sec.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function renderQuiz(questions) {
+  var wrap = document.getElementById('quiz-content');
+  if(!questions.length){
+    wrap.innerHTML='<div class="cap" style="color:var(--faint);">생성된 연습문제가 없습니다.</div>';
+    return;
+  }
+  wrap.innerHTML = questions.map(function(q,i){
+    var opts = '';
+    if(q.options && q.options.length){
+      var letters=['A','B','C','D','E'];
+      opts='<div class="q-opts">'+q.options.map(function(o,j){
+        return '<div class="q-opt"><span class="mk">'+letters[j]+'</span>'+escHtml(o)+'</div>';
+      }).join('')+'</div>';
+    } else {
+      opts='<input class="input" style="margin-top:14px;" placeholder="답을 입력하세요…">';
+    }
+    return '<div class="q-card">'
+      +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">'
+      +'<span class="cap">문제 '+(i+1)+(q.question_type==='mcq'?' · 객관식':' · 단답형')+'</span></div>'
+      +'<div class="t-md">'+escHtml(q.question)+'</div>'
+      +opts
+      +'<div style="margin-top:12px;">'
+      +'<button class="btn btn-ghost btn-sm" onclick="toggleAnswer(this,\''+escHtml(q.answer)+'\')">'
+      +'<svg data-lucide="eye"></svg> 정답 보기</button>'
+      +'<div class="answer-box"><b style="color:#047857;">정답:</b> '+escHtml(q.answer)+'</div>'
+      +'</div>'
+      +'</div>';
+  }).join('');
+  lucide.createIcons();
+}
+
+function toggleAnswer(btn, answer) {
+  var box = btn.nextElementSibling;
+  var shown = box.classList.toggle('visible');
+  btn.innerHTML = shown
+    ? '<svg data-lucide="eye-off"></svg> 정답 가리기'
+    : '<svg data-lucide="eye"></svg> 정답 보기';
+  lucide.createIcons();
+}
+
+{% elif lecture.status != 'failed' %}
+/* ===== POLLING MODE ===== */
+var pollCount = 0;
+var progressMap = {pending:5, processing:30};
+function poll() {
+  fetch('/api/lectures/'+LECTURE_ID+'/status').then(function(r){
+    if(r.status===401){location.href='/';return null;}
+    return r.json();
+  }).then(function(s){
+    if(!s) return;
+    if(s.status==='done'){location.reload();return;}
+    if(s.status==='failed'){location.reload();return;}
+    pollCount++;
+    var pct = Math.min(90, 10 + pollCount*3);
+    document.getElementById('progress-bar').style.width=pct+'%';
+    setTimeout(poll, 4000);
+  });
+}
+poll();
+{% endif %}
+</script>
+{% endblock %}

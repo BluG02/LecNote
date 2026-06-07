@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}강의 업로드 — LecNote{% endblock %}
+{% block body %}
+<div class="shell">
+  {% include "_sidebar.html" %}
+  <div class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <a href="/dashboard" class="icon-btn"><svg data-lucide="arrow-left"></svg></a>
+        <div class="t-md">새 강의 업로드</div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="up-grid">
+        <!-- left: form -->
+        <div>
+          <form id="upForm">
+            <div class="field" style="margin-bottom:24px;">
+              <label class="label">강의 제목</label>
+              <input class="input" name="title" placeholder="예: 자료구조 3주차 — 트리와 균형 트리" required>
+            </div>
+
+            <div class="field" style="margin-bottom:20px;">
+              <label class="label">강의 언어 <span style="font-weight:500;color:var(--faint);">— 음성·자료에 쓰인 언어</span></label>
+              <div class="lang-seg" id="src-seg">
+                <button type="button" class="lang-opt active" data-val="ko" onclick="selectLang('src-seg',this)">
+                  <svg data-lucide="check"></svg> 한국어
+                </button>
+                <button type="button" class="lang-opt" data-val="en" onclick="selectLang('src-seg',this)">
+                  English
+                </button>
+              </div>
+              <input type="hidden" name="source_lang" id="source_lang" value="ko">
+            </div>
+
+            <div class="field" style="margin-bottom:26px;">
+              <label class="label">결과 언어 <span style="font-weight:500;color:var(--faint);">— 노트·문제를 어떤 언어로?</span></label>
+              <div class="lang-seg" id="out-seg">
+                <button type="button" class="lang-opt active" data-val="ko" onclick="selectLang('out-seg',this)">
+                  <svg data-lucide="check"></svg> 한국어
+                </button>
+                <button type="button" class="lang-opt" data-val="en" onclick="selectLang('out-seg',this)">
+                  English
+                </button>
+              </div>
+              <input type="hidden" name="output_lang" id="output_lang" value="ko">
+              <div class="lang-note">
+                <svg data-lucide="languages"></svg>
+                영어 강의도 한국어 노트로, 또는 원문 그대로 영어로 받을 수 있어요.
+              </div>
+            </div>
+
+            <label class="label" style="display:block;margin-bottom:10px;">파일 첨부</label>
+            <div class="drop-row">
+              <!-- audio drop -->
+              <div id="audio-drop" class="drop" onclick="document.getElementById('audio-input').click()">
+                <div class="ic"><svg data-lucide="file-audio"></svg></div>
+                <div class="t-sm" style="font-size:14px;">음성 파일</div>
+                <p class="cap" style="margin:6px 0 0;">MP3 · WAV · 최대 100MB</p>
+              </div>
+              <!-- pdf drop -->
+              <div id="pdf-drop" class="drop" onclick="document.getElementById('pdf-input').click()">
+                <div class="ic"><svg data-lucide="file-text"></svg></div>
+                <div class="t-sm" style="font-size:14px;">강의 슬라이드</div>
+                <p class="cap" style="margin:6px 0 0;">PDF · 최대 20MB</p>
+              </div>
+            </div>
+            <input type="file" id="audio-input" name="audio" accept=".mp3,.wav" style="display:none" required>
+            <input type="file" id="pdf-input" name="pdf" accept=".pdf" style="display:none" required>
+
+            <div style="display:flex;gap:10px;margin-top:28px;">
+              <button class="btn btn-primary btn-lg" type="submit" id="submit-btn">
+                <svg data-lucide="sparkles"></svg> 업로드 시작
+              </button>
+              <a href="/dashboard" class="btn btn-secondary btn-lg">취소</a>
+            </div>
+            <p id="msg" style="color:var(--error);font-size:13.5px;margin:12px 0 0;"></p>
+          </form>
+        </div>
+
+        <!-- right: tips -->
+        <aside>
+          <div class="card-soft" style="padding:18px;">
+            <div class="t-sm" style="margin-bottom:14px;">처리 단계 안내</div>
+            <div class="tip">
+              <svg data-lucide="captions"></svg>
+              <div class="b-sm"><b style="color:var(--ink);">STT 변환</b><br><span class="muted">음성을 텍스트로. 가장 오래 걸립니다.</span></div>
+            </div>
+            <div class="tip">
+              <svg data-lucide="git-compare"></svg>
+              <div class="b-sm"><b style="color:var(--ink);">슬라이드 매칭</b><br><span class="muted">발화 구간을 슬라이드 순서에 정렬</span></div>
+            </div>
+            <div class="tip">
+              <svg data-lucide="list-checks"></svg>
+              <div class="b-sm"><b style="color:var(--ink);">요약·문제 생성</b><br><span class="muted">섹션 노트와 연습문제 자동 작성</span></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:9px;align-items:flex-start;background:var(--accent-soft);border:1px solid #dbe6ff;border-radius:var(--r-md);padding:12px 13px;margin-top:14px;">
+            <svg data-lucide="shield-alert" style="width:16px;height:16px;color:var(--accent);flex:0 0 auto;margin-top:2px;"></svg>
+            <div class="b-sm" style="color:#1d4ed8;">개인정보·기밀이 담긴 파일은 업로드하지 마세요.</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+lucide.createIcons();
+window.ACTIVE_LEC_ID = null;
+
+function selectLang(segId, btn) {
+  var seg = document.getElementById(segId);
+  seg.querySelectorAll('.lang-opt').forEach(function(b){ b.classList.remove('active'); b.innerHTML=b.innerHTML.replace(/<svg[^>]*data-lucide="check"[^>]*><\/svg>\s*/,''); });
+  btn.classList.add('active');
+  var icon = document.createElement('svg'); icon.setAttribute('data-lucide','check');
+  btn.prepend(icon);
+  var hiddenId = segId==='src-seg'?'source_lang':'output_lang';
+  document.getElementById(hiddenId).value = btn.dataset.val;
+  lucide.createIcons();
+}
+
+function showFileDrop(dropId, file) {
+  var drop = document.getElementById(dropId);
+  drop.className = 'drop filled';
+  drop.onclick = null;
+  var isAudio = dropId==='audio-drop';
+  var icon = isAudio ? 'file-audio' : 'file-text';
+  var size = (file.size/1024/1024).toFixed(1)+' MB';
+  drop.innerHTML='<div style="display:flex;align-items:center;gap:7px;margin-bottom:11px;">'
+    +'<svg data-lucide="circle-check-big" style="width:16px;height:16px;color:var(--success);"></svg>'
+    +'<span class="t-sm" style="font-size:13px;">'+(isAudio?'음성 파일':'강의 슬라이드')+'</span></div>'
+    +'<div class="file-chip">'
+    +'<span class="fi"><svg data-lucide="'+icon+'"></svg></span>'
+    +'<div style="flex:1;min-width:0;">'
+    +'<div class="b-sm" style="font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+escHtml(file.name)+'</div>'
+    +'<div class="cap">'+size+'</div>'
+    +'</div>'
+    +'<button type="button" class="icon-btn" style="width:30px;height:30px;" onclick="clearFile(\''+dropId+'\',\''+( isAudio?'audio-input':'pdf-input')+'\')"><svg data-lucide="x"></svg></button>'
+    +'</div>';
+  lucide.createIcons();
+}
+
+function clearFile(dropId, inputId) {
+  document.getElementById(inputId).value='';
+  var drop = document.getElementById(dropId);
+  drop.className='drop';
+  var isAudio = dropId==='audio-drop';
+  var icon = isAudio ? 'file-audio' : 'file-text';
+  var label = isAudio ? '음성 파일' : '강의 슬라이드';
+  var hint = isAudio ? 'MP3 · WAV · 최대 100MB' : 'PDF · 최대 20MB';
+  drop.innerHTML='<div class="ic"><svg data-lucide="'+icon+'"></svg></div><div class="t-sm" style="font-size:14px;">'+label+'</div><p class="cap" style="margin:6px 0 0;">'+hint+'</p>';
+  drop.onclick=function(){document.getElementById(inputId).click();};
+  lucide.createIcons();
+}
+
+document.getElementById('audio-input').addEventListener('change',function(){if(this.files[0])showFileDrop('audio-drop',this.files[0]);});
+document.getElementById('pdf-input').addEventListener('change',function(){if(this.files[0])showFileDrop('pdf-drop',this.files[0]);});
+
+// drag and drop
+['audio-drop','pdf-drop'].forEach(function(id){
+  var el=document.getElementById(id);
+  el.addEventListener('dragover',function(e){e.preventDefault();el.style.borderColor='var(--ink)';});
+  el.addEventListener('dragleave',function(){el.style.borderColor='';});
+  el.addEventListener('drop',function(e){
+    e.preventDefault(); el.style.borderColor='';
+    var inputId=id==='audio-drop'?'audio-input':'pdf-input';
+    var inp=document.getElementById(inputId);
+    var f=e.dataTransfer.files[0];
+    if(!f) return;
+    var dt=new DataTransfer(); dt.items.add(f); inp.files=dt.files;
+    showFileDrop(id,f);
+  });
+});
+
+document.getElementById('upForm').onsubmit = async function(e) {
+  e.preventDefault();
+  var f = e.target;
+  var fd = new FormData();
+  fd.append('title', f.title.value);
+  fd.append('audio', f.audio.files[0]);
+  fd.append('pdf', f.pdf.files[0]);
+  fd.append('source_lang', document.getElementById('source_lang').value);
+  fd.append('output_lang', document.getElementById('output_lang').value);
+  var btn = document.getElementById('submit-btn');
+  btn.disabled=true; btn.innerHTML='<svg data-lucide="loader"></svg> 업로드 중…'; lucide.createIcons();
+  var r = await fetch('/api/lectures', {method:'POST', body:fd});
+  if(!r.ok){
+    document.getElementById('msg').textContent=(await r.json()).detail||'업로드 실패';
+    btn.disabled=false; btn.innerHTML='<svg data-lucide="sparkles"></svg> 업로드 시작'; lucide.createIcons();
+    return;
+  }
+  var d = await r.json();
+  location.href='/lecture/'+d.id;
+};
+</script>
+{% endblock %}

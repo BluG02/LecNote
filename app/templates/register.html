@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}회원가입 — LecNote{% endblock %}
+{% block body %}
+<div style="min-height:100vh;background:var(--canvas);">
+  <nav class="lp-nav">
+    <a class="brand" href="/">
+      <span class="brand-tile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 10v4M9.5 6v12M14 8v8M18.5 11v2"/></svg>
+      </span>
+      <span class="brand-word">LecNote</span>
+    </a>
+    <nav>
+      <a href="/" class="btn btn-secondary btn-sm">로그인</a>
+    </nav>
+  </nav>
+
+  <div style="max-width:460px;margin:60px auto;padding:0 24px;">
+    <div class="login-card">
+      <div class="t-lg">회원가입</div>
+      <p class="b-sm muted" style="margin:5px 0 22px;">LecNote 계정을 만들어 강의 복습을 시작하세요.</p>
+
+      <form id="regForm">
+        <div class="field" style="margin-bottom:14px;">
+          <label class="label">이름</label>
+          <input class="input" name="name" placeholder="홍길동" required>
+        </div>
+        <div class="field" style="margin-bottom:14px;">
+          <label class="label">이메일</label>
+          <input class="input" name="email" type="email" placeholder="student@example.com" required>
+        </div>
+        <div class="field" style="margin-bottom:22px;">
+          <label class="label">비밀번호</label>
+          <input class="input" name="password" type="password" placeholder="8자 이상" required minlength="8">
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" type="submit">가입하기</button>
+        <a href="/" class="btn btn-secondary btn-block" style="margin-top:10px;">이미 계정이 있어요</a>
+        <p id="err" style="color:var(--error);font-size:13.5px;margin:12px 0 0;text-align:center;"></p>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+lucide.createIcons();
+document.getElementById('regForm').onsubmit = async function(e) {
+  e.preventDefault();
+  var f = e.target;
+  var btn = f.querySelector('button[type=submit]');
+  btn.disabled = true; btn.textContent = '처리 중…';
+  var r = await fetch('/api/register', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({name: f.name.value, email: f.email.value, password: f.password.value})
+  });
+  if (!r.ok) {
+    var d = await r.json();
+    document.getElementById('err').textContent = d.detail || '가입 중 오류가 발생했어요.';
+    btn.disabled = false; btn.textContent = '가입하기';
+    return;
+  }
+  location.href = '/';
+};
+</script>
+{% endblock %}

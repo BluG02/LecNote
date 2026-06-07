@@ -1,0 +1,86 @@
+<aside class="side">
+  <div class="side-top">
+    <a class="brand" href="/dashboard">
+      <span class="brand-tile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 10v4M9.5 6v12M14 8v8M18.5 11v2"/></svg>
+      </span>
+      <span class="brand-word">LecNote</span>
+    </a>
+  </div>
+  <div style="padding:0 6px;margin-bottom:12px;">
+    <a href="/upload" class="btn btn-primary btn-block">
+      <svg data-lucide="plus"></svg> 새 강의
+    </a>
+  </div>
+  <div class="nav-search">
+    <svg data-lucide="search"></svg>
+    <input id="nav-search-input" placeholder="강의 검색">
+  </div>
+  <div class="nav-grouplabel">최근 강의</div>
+  <div class="nav-scroll" id="nav-scroll">
+    <div style="text-align:center;padding:24px 14px;">
+      <div class="cap">불러오는 중…</div>
+    </div>
+  </div>
+  <div class="side-foot">
+    <a class="nav-item" href="#" onclick="logout(event)">
+      <svg data-lucide="log-out"></svg> 로그아웃
+    </a>
+    <div class="user-row">
+      <span class="avatar">{{ user.name[0] | upper }}</span>
+      <div style="min-width:0;">
+        <div class="t-sm" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ user.name }}</div>
+        <div class="cap" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ user.email }}</div>
+      </div>
+    </div>
+  </div>
+</aside>
+<script>
+(function(){
+  var activeLecId = window.ACTIVE_LEC_ID || null;
+  fetch('/api/my-lectures').then(function(r){
+    if(r.status===401){location.href='/';return null;}
+    return r.json();
+  }).then(function(lectures){
+    if(!lectures) return;
+    var scroll = document.getElementById('nav-scroll');
+    if(!lectures.length){
+      scroll.innerHTML='<div style="text-align:center;padding:24px 14px;"><div class="cap" style="color:var(--faint);">아직 강의가 없어요</div></div>';
+      return;
+    }
+    scroll.innerHTML = lectures.map(function(l){
+      var dotCls = l.status==='done'?'done':l.status==='failed'?'err':'proc';
+      var isActive = activeLecId && l.id===activeLecId;
+      var children;
+      if(l.status==='done'){
+        children='<a class="child-row" href="/lecture/'+l.id+'"><svg data-lucide="notebook-pen"></svg> 노트</a>'
+                +'<a class="child-row" href="/lecture/'+l.id+'?tab=quiz"><svg data-lucide="list-checks"></svg> 연습문제</a>';
+      } else if(l.status==='failed'){
+        children='<a class="child-row" href="/lecture/'+l.id+'" style="color:var(--error);"><svg data-lucide="refresh-cw"></svg> 다시 시도</a>';
+      } else {
+        children='<a class="child-row" href="/lecture/'+l.id+'" style="color:var(--faint);"><svg data-lucide="loader"></svg> 처리 중…</a>';
+      }
+      return '<div class="lec-nav'+(isActive?' open':'')+'"><button class="lec-nav-row'+(isActive?' active':'')+'" onclick="this.closest(\'.lec-nav\').classList.toggle(\'open\')">'
+            +'<svg data-lucide="chevron-right" class="chev"></svg>'
+            +'<span class="sdot '+dotCls+'"></span>'
+            +'<span class="ttl">'+escHtml(l.title)+'</span>'
+            +'</button><div class="lec-nav-children">'+children
+            +'<button class="child-row" style="color:var(--error);background:none;border:none;cursor:pointer;width:100%;text-align:left;" onclick="deleteLecSide('+l.id+',this)"><svg data-lucide="trash-2"></svg> 삭제</button>'
+            +'</div></div>';
+    }).join('');
+    lucide.createIcons();
+    window.deleteLecSide = function(id, btn) {
+      if (!confirm('이 강의를 삭제할까요?')) return;
+      fetch('/api/lectures/' + id, {method: 'DELETE'}).then(function(r) {
+        if (r.ok) { btn.closest('.lec-nav').remove(); }
+      });
+    };
+    document.getElementById('nav-search-input').addEventListener('input',function(){
+      var q=this.value.toLowerCase();
+      document.querySelectorAll('.lec-nav').forEach(function(el){
+        el.style.display=el.querySelector('.ttl').textContent.toLowerCase().includes(q)?'':'none';
+      });
+    });
+  });
+})();
+</script>

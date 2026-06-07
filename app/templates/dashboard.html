@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}내 강의 — LecNote{% endblock %}
+{% block body %}
+<div class="shell">
+  {% include "_sidebar.html" %}
+  <div class="main">
+    <div class="topbar">
+      <div class="t-md">내 강의</div>
+      <a href="/upload" class="btn btn-primary">
+        <svg data-lucide="plus"></svg> 새 강의 업로드
+      </a>
+    </div>
+    <div class="content" id="main-content">
+      <div style="text-align:center;padding:60px 0;">
+        <div class="cap">불러오는 중…</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+lucide.createIcons();
+window.ACTIVE_LEC_ID = null;
+
+function deleteLec(id, btn) {
+  if (!confirm('이 강의를 삭제할까요?')) return;
+  fetch('/api/lectures/' + id, {method: 'DELETE'})
+    .then(function(r) {
+      if (r.ok) btn.closest('.lec-card-wrap').remove();
+    });
+}
+
+fetch('/api/my-lectures').then(function(r){
+  if(r.status===401){location.href='/';return null;}
+  return r.json();
+}).then(function(items){
+  if(!items) return;
+  var el = document.getElementById('main-content');
+  if(!items.length){
+    el.style.cssText='display:flex;align-items:center;justify-content:center;';
+    el.innerHTML='<div class="empty-wrap" style="max-width:520px;width:100%;">'
+      +'<div class="empty-ic"><svg data-lucide="folder-open"></svg></div>'
+      +'<div class="d-sm">아직 강의가 없어요</div>'
+      +'<p class="b-md muted" style="max-width:360px;margin:10px 0 24px;">첫 강의를 업로드하면 노트와 연습문제를 만들어 드릴게요. 음성 파일과 강의 슬라이드(PDF)를 준비해 주세요.</p>'
+      +'<a href="/upload" class="btn btn-primary btn-lg"><svg data-lucide="upload"></svg> 첫 강의 업로드하기</a>'
+      +'<div style="margin-top:16px;"><span class="cap">MP3 · WAV · PDF 지원</span></div>'
+      +'</div>';
+    lucide.createIcons();
+    return;
+  }
+  var statusLabel = {done:'완료',processing:'처리 중',pending:'대기 중',failed:'실패'};
+  var statusBadge = {done:'badge-success',processing:'badge-processing',pending:'badge-neutral',failed:'badge-error'};
+  el.innerHTML='<div class="page-head"><div><div class="d-sm">내 강의</div><div class="cap" style="margin-top:4px;">총 '+items.length+'개</div></div></div>'
+    +'<div class="lec-grid">'+items.map(function(l){
+      var badge = statusBadge[l.status]||'badge-neutral';
+      var label = statusLabel[l.status]||l.status;
+      var dot = l.status==='done'?'<span class="dot" style="background:var(--success);"></span> '
+               :l.status==='processing'?'<span class="dot dot-pulse" style="background:var(--accent);"></span> '
+               :l.status==='failed'?'<span class="dot" style="background:var(--error);"></span> ':' ';
+      var dt = l.created_at ? l.created_at.slice(0,10) : '';
+      return '<div class="lec-card-wrap" style="position:relative;">'
+        +'<a class="lec-card" href="/lecture/'+l.id+'">'
+        +'<div class="lec-thumb"><svg data-lucide="file-audio"></svg>'
+        +'<span class="pill badge '+badge+'">'+dot+label+'</span></div>'
+        +'<div class="lec-body">'
+        +'<div class="t-sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+escHtml(l.title)+'</div>'
+        +'<div class="lec-meta"><span><svg data-lucide="calendar"></svg>'+dt+'</span></div>'
+        +'</div></a>'
+        +'<button class="lec-del-btn" title="삭제" onclick="deleteLec('+l.id+',this)">'
+        +'<svg data-lucide="trash-2"></svg></button>'
+        +'</div>';
+    }).join('')+'</div>';
+  lucide.createIcons();
+});
+</script>
+{% endblock %}

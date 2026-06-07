@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}LecNote — 강의 자동 정리{% endblock %}
+{% block body %}
+<div style="min-height:100vh;background:var(--canvas);">
+  <nav class="lp-nav">
+    <a class="brand" href="/">
+      <span class="brand-tile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 10v4M9.5 6v12M14 8v8M18.5 11v2"/></svg>
+      </span>
+      <span class="brand-word">LecNote</span>
+    </a>
+    <nav>
+      <a href="/register" class="btn btn-secondary btn-sm">회원가입</a>
+    </nav>
+  </nav>
+
+  <div class="lp-body">
+    <!-- left: marketing -->
+    <div>
+      <h1 class="d-xl" style="margin:0;">강의 한 번이면,<br>복습 노트가 됩니다.</h1>
+      <p class="b-md" style="font-size:17px;max-width:480px;margin:18px 0 0;color:var(--body);">강의 녹음과 수업 자료를 올리면, 슬라이드별로 정리된 노트와 연습문제를 만들어 드려요.</p>
+
+      <div class="lp-feat">
+        <div class="row">
+          <span class="ic"><svg data-lucide="layout-template"></svg></span>
+          <div>
+            <div class="t-sm">슬라이드별 정리</div>
+            <p class="b-sm muted" style="margin:2px 0 0;">강의 내용을 슬라이드 순서대로 노트로</p>
+          </div>
+        </div>
+        <div class="row">
+          <span class="ic"><svg data-lucide="sparkles"></svg></span>
+          <div>
+            <div class="t-sm">핵심만 요약</div>
+            <p class="b-sm muted" style="margin:2px 0 0;">긴 강의도 섹션 요약으로 빠르게</p>
+          </div>
+        </div>
+        <div class="row">
+          <span class="ic"><svg data-lucide="list-checks"></svg></span>
+          <div>
+            <div class="t-sm">문제로 점검</div>
+            <p class="b-sm muted" style="margin:2px 0 0;">연습문제로 이해도를 바로 확인</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="lp-flow">
+        <span class="step"><b>1</b> 업로드</span>
+        <svg class="arr" data-lucide="chevron-right"></svg>
+        <span class="step"><b>2</b> 처리</span>
+        <svg class="arr" data-lucide="chevron-right"></svg>
+        <span class="step"><b>3</b> 노트·문제</span>
+        <svg class="arr" data-lucide="chevron-right"></svg>
+        <span class="step"><b>4</b> 복습</span>
+      </div>
+    </div>
+
+    <!-- right: login card -->
+    <div>
+      <div class="login-card">
+        <div class="t-lg">로그인</div>
+        <p class="b-sm muted" style="margin:5px 0 22px;">계정으로 로그인해 강의를 복습하세요.</p>
+
+        <form id="loginForm">
+          <div class="field" style="margin-bottom:14px;">
+            <label class="label">이메일</label>
+            <input class="input" name="email" type="email" placeholder="student@example.com" required>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label class="label">비밀번호</label>
+            <input class="input" name="password" type="password" placeholder="비밀번호 입력" required>
+          </div>
+          <div style="margin-bottom:18px;"></div>
+          <button class="btn btn-primary btn-block btn-lg" type="submit">로그인</button>
+          <a href="/register" class="btn btn-secondary btn-block" style="margin-top:10px;">회원가입</a>
+          <p id="err" style="color:var(--error);font-size:13.5px;margin:12px 0 0;text-align:center;"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+lucide.createIcons();
+document.getElementById('loginForm').onsubmit = async function(e) {
+  e.preventDefault();
+  var f = e.target;
+  var btn = f.querySelector('button[type=submit]');
+  btn.disabled = true; btn.textContent = '로그인 중…';
+  var r = await fetch('/api/login', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({email: f.email.value, password: f.password.value})
+  });
+  if (!r.ok) {
+    document.getElementById('err').textContent = '이메일 또는 비밀번호가 올바르지 않아요.';
+    btn.disabled = false; btn.textContent = '로그인';
+    return;
+  }
+  var d = await r.json();
+  document.cookie = 'access_token=' + d.access_token + '; path=/';
+  location.href = '/dashboard';
+};
+</script>
+{% endblock %}

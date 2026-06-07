@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+venv/
+*.db
+.pytest_cache/
+.claude/
+.omc/
+design_drafts/
+uvicorn.log
+uvicorn_err.log
+err_dump.txt
+START_HERE.md
+PPT_DESIGN_BRIEF.md
+PPT_EVIDENCE.md
+PPT_GAP_CHECK.md
